@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SkyShield - Air Quality Monitoring</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <style>
+        :root {
+            --primary: #1a5276;
+            --secondary: #3498db;
+            --accent: #2ecc71;
+            --danger: #e74c3c;
+            --warning: #f39c12;
+            --success: #27ae60;
+            --light: #ecf0f1;
+            --dark: #2c3e50;
+            --text: #2c3e50;
+            --text-light: #7f8c8d;
+            --card-bg: #ffffff;
+            --section-bg: #f8f9fa;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #f5f7fa;
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 1rem 0;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo i {
+            font-size: 2.2rem;
+            color: var(--accent);
+        }
+
+        .logo h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: linear-gradient(to right, #ffffff, #e8f6f3);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .logo span {
+            color: var(--accent);
+        }
+
+        nav ul {
+            display: flex;
+            list-style: none;
+            gap: 25px;
+        }
+
+        nav a {
+            color: white;
+            text-decoration: none;
+            font-weight: 500;
+            transition: all 0.3s;
+            padding: 8px 12px;
+            border-radius: 4px;
+        }
+
+        nav a:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .hero {
+            padding: 4rem 0;
+            text-align: center;
+            background: linear-gradient(rgba(26, 82, 118, 0.85), rgba(52, 152, 219, 0.9)), url('https://images.unsplash.com/photo-1605727216801-e27ce1d0cc28?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=2070&q=80');
+            background-size: cover;
+            background-position: center;
+            color: white;
+        }
+
+        .hero h2 {
+            font-size: 2.8rem;
+            margin-bottom: 1.2rem;
+            font-weight: 700;
+        }
+
+        .hero p {
+            font-size: 1.3rem;
+            max-width: 800px;
+            margin: 0 auto 2.5rem;
+            opacity: 0.9;
+        }
+
+        .search-box {
+            display: flex;
+            max-width: 550px;
+            margin: 0 auto;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            border-radius: 50px;
+            overflow: hidden;
+        }
+
+        .search-box input {
+            flex: 1;
+            padding: 16px 20px;
+            border: none;
+            font-size: 1.1rem;
+            background: rgba(255, 255, 255, 0.95);
+        }
+
+        .search-box input:focus {
+            outline: none;
+        }
+
+        .search-box button {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 0 25px;
+            cursor: pointer;
+            transition: background 0.3s;
+            font-weight: 600;
+        }
+
+        .search-box button:hover {
+            background: #27ae60;
+        }
+
+        .dashboard {
+            padding: 3rem 0;
+        }
+
+        .section-title {
+            text-align: center;
+            margin-bottom: 2.5rem;
+            color: var(--primary);
+            position: relative;
+        }
+
+        .section-title:after {
+            content: '';
+            display: block;
+            width: 80px;
+            height: 4px;
+            background: var(--accent);
+            margin: 10px auto 0;
+            border-radius: 2px;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 25px;
+            margin-bottom: 3rem;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 1.8rem;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.08);
+            transition: transform 0.3s, box-shadow 0.3s;
+            border-top: 4px solid var(--accent);
+        }
+
+        .card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 12px 20px rgba(0, 0, 0, 0.12);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.2rem;
+        }
+
+        .card-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-title i {
+            color: var(--secondary);
+        }
+
+        .aqi-value {
+            font-size: 1.6rem;
+            font-weight: 700;
+            padding: 8px 16px;
+            border-radius: 50px;
+            color: white;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .aqi-good { background: var(--success); }
+        .aqi-moderate { background: var(--warning); }
+        .aqi-unhealthy-sensitive { background: #ff9966; }
+        .aqi-unhealthy { background: var(--danger); }
+        .aqi-very-unhealthy { background: #993366; }
+        .aqi-hazardous { background: #660033; }
+
+        .chart-container {
+            height: 220px;
+            margin-top: 1.2rem;
+        }
+
+        .alert-banner {
+            background: linear-gradient(135deg, var(--warning), #e67e22);
+            color: white;
+            padding: 18px;
+            border-radius: 10px;
+            margin-bottom: 2.5rem;
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            display: none;
+        }
+
+        .alert-banner i {
+            font-size: 1.8rem;
+        }
+
+        .alert-content h3 {
+            margin-bottom: 5px;
+            font-size: 1.3rem;
+        }
+
+        .map-container {
+            height: 420px;
+            background: #e0e0e0;
+            border-radius: 12px;
+            margin-bottom: 2.5rem;
+            overflow: hidden;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.08);
+            position: relative;
+        }
+
+        .map-placeholder {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-size: 1.5rem;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .map-placeholder i {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            opacity: 0.9;
+        }
+
+        .forecast {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 18px;
+            margin-top: 2rem;
+        }
+
+        .forecast-day {
+            background: white;
+            border-radius: 10px;
+            padding: 1.2rem;
+            text-align: center;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.06);
+            transition: transform 0.3s;
+        }
+
+        .forecast-day:hover {
+            transform: translateY(-5px);
+        }
+
+        .forecast-date {
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: var(--primary);
+        }
+
+        .forecast-aqi {
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin: 12px 0;
+            padding: 6px 0;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 3rem;
+            color: var(--text-light);
+        }
+
+        .loading i {
+            font-size: 2.5rem;
+            margin-bottom: 1.2rem;
+            color: var(--secondary);
+        }
+
+        .error-message {
+            background: #ffeaa7;
+            color: #d63031;
+            padding: 18px;
+            border-radius: 10px;
+            margin-bottom: 2rem;
+            text-align: center;
+            display: none;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+        }
+
+        .error-message i {
+            font-size: 1.5rem;
+            margin-right: 10px;
+        }
+
+        footer {
+            background: var(--dark);
+            color: white;
+            padding: 3rem 0 2rem;
+            margin-top: 4rem;
+        }
+
+        .footer-content {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 30px;
+        }
+
+        .footer-section {
+            flex: 1;
+            min-width: 250px;
+        }
+
+        .footer-section h3 {
+            margin-bottom: 1.2rem;
+            font-size: 1.3rem;
+            color: var(--accent);
+        }
+
+        .footer-section p, .footer-section a {
+            color: var(--light);
+            margin-bottom: 0.8rem;
+            display: block;
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+
+        .footer-section a:hover {
+            color: var(--accent);
+        }
+
+        .social-links {
+            display: flex;
+            gap: 15px;
+            margin-top: 1.2rem;
+        }
+
+        .social-links a {
+            color: white;
+            font-size: 1.4rem;
+        }
+
+        .copyright {
+            text-align: center;
+            margin-top: 3rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .location-display {
+            text-align: center;
+            margin-bottom: 1.5rem;
+            font-size: 1.2rem;
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .location-display i {
+            margin-right: 8px;
+            color: var(--secondary);
+        }
+
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            nav ul {
+                gap: 12px;
+            }
+
+            .hero h2 {
+                font-size: 2.2rem;
+            }
+
+            .hero p {
+                font-size: 1.1rem;
+            }
+
+            .search-box {
+                flex-direction: column;
+                border-radius: 10px;
+            }
+
+            .search-box input, .search-box button {
+                border-radius: 0;
+                padding: 14px;
+            }
+
+            .cards {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .health-tips {
+            background: #e8f6f3;
+            border-radius: 10px;
+            padding: 1.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .health-tips h4 {
+            color: var(--primary);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .health-tips ul {
+            padding-left: 1.2rem;
+        }
+
+        .health-tips li {
+            margin-bottom: 8px;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <div class="header-content">
+                <div class="logo">
+                    <i class="fas fa-shield-alt"></i>
+                    <h1>Sky<span>Shield</span></h1>
+                </div>
+                <nav>
+                    <ul>
+                        <li><a href="#"><i class="fas fa-home"></i> Home</a></li>
+                        <li><a href="#"><i class="fas fa-map-marked-alt"></i> Map</a></li>
+                        <li><a href="#"><i class="fas fa-chart-line"></i> Forecast</a></li>
+                        <li><a href="#"><i class="fas fa-bell"></i> Alerts</a></li>
+                        <li><a href="#"><i class="fas fa-info-circle"></i> About</a></li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <section class="hero">
+        <div class="container">
+            <h2>Protect Your Health with Real-Time Air Quality Data</h2>
+            <p>SkyShield integrates NASA's TEMPO mission data with ground-based measurements to provide accurate air quality forecasts and health recommendations.</p>
+            <div class="search-box">
+                <input type="text" id="locationInput" placeholder="Enter your city (e.g., New York, London, Tokyo)...">
+                <button id="searchBtn"><i class="fas fa-search"></i> Search</button>
+            </div>
+        </div>
+    </section>
+
+    <section class="dashboard container">
+        <h2 class="section-title">Current Air Quality Conditions</h2>
+
+        <div class="error-message" id="errorMessage">
+            <i class="fas fa-exclamation-circle"></i>
+            <span id="errorText">An error occurred while fetching data. Please try again.</span>
+        </div>
+
+        <div class="alert-banner" id="alertBanner">
+            <i class="fas fa-exclamation-triangle"></i>
+            <div class="alert-content">
+                <h3 id="alertTitle">Air Quality Alert</h3>
+                <p id="alertMessage">High levels of particulate matter (PM2.5) detected in your area. Sensitive groups should reduce outdoor activities.</p>
+            </div>
+        </div>
+
+        <div class="location-display" id="locationDisplay">
+            <i class="fas fa-map-marker-alt"></i>
+            <span id="currentLocation">Loading...</span>
+        </div>
+
+        <div class="loading" id="loadingIndicator">
+            <i class="fas fa-spinner fa-spin"></i>
+            <p>Loading air quality data...</p>
+        </div>
+
+        <div class="cards" id="dataCards" style="display: none;">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">
+                        <i class="fas fa-wind"></i>
+                        Air Quality Index (AQI)
+                    </div>
+                    <div class="aqi-value" id="currentAqi">--</div>
+                </div>
+                <p id="aqiDescription">Current AQI based on air quality data.</p>
+                <div class="chart-container">
+                    <canvas id="aqiChart"></canvas>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">
+                        <i class="fas fa-smog"></i>
+                        Primary Pollutants
+                    </div>
+                </div>
+                <p>Current levels of major air pollutants in μg/m³.</p>
+                <div class="chart-container">
+                    <canvas id="pollutantsChart"></canvas>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">
+                        <i class="fas fa-heartbeat"></i>
+                        Health Recommendations
+                    </div>
+                </div>
+                <ul id="healthRecommendations">
+                    <li>Loading recommendations...</li>
+                </ul>
+                <div class="health-tips">
+                    <h4><i class="fas fa-lightbulb"></i> Health Tips</h4>
+                    <ul>
+                        <li>Check local air quality reports daily</li>
+                        <li>Keep windows closed during high pollution days</li>
+                        <li>Consider using an air purifier indoors</li>
+                        <li>Wear a mask if air quality is poor</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <h2 class="section-title">Air Quality Map</h2>
+        <div class="map-container">
+            <div class="map-placeholder">
+                <i class="fas fa-map"></i>
+                <div>Interactive Air Quality Map</div>
+                <p style="font-size: 1rem; margin-top: 10px; opacity: 0.8;">Visualization of real-time air quality data across regions</p>
+            </div>
+        </div>
+
+        <h2 class="section-title">5-Day Air Quality Forecast</h2>
+        <div class="forecast" id="forecastContainer">
+            <!-- Forecast will be populated by JavaScript -->
+        </div>
+    </section>
+
+    <footer>
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-section">
+                    <h3>About SkyShield</h3>
+                    <p>SkyShield integrates NASA's TEMPO satellite data with ground-based measurements to provide accurate air quality forecasts and health recommendations.</p>
+                    <div class="social-links">
+                        <a href="#"><i class="fab fa-twitter"></i></a>
+                        <a href="#"><i class="fab fa-facebook"></i></a>
+                        <a href="#"><i class="fab fa-instagram"></i></a>
+                        <a href="#"><i class="fab fa-linkedin"></i></a>
+                    </div>
+                </div>
+                <div class="footer-section">
+                    <h3>Quick Links</h3>
+                    <a href="#">Home</a>
+                    <a href="#">Air Quality Map</a>
+                    <a href="#">Forecasts</a>
+                    <a href="#">Health Advisories</a>
+                    <a href="#">Data Sources</a>
+                </div>
+                <div class="footer-section">
+                    <h3>Resources</h3>
+                    <a href="#">NASA TEMPO Mission</a>
+                    <a href="#">Air Quality Index Guide</a>
+                    <a href="#">Health Recommendations</a>
+                    <a href="#">Research Papers</a>
+                    <a href="#">API Documentation</a>
+                </div>
+            </div>
+            <div class="copyright">
+                <p>&copy; 2023 SkyShield. All rights reserved. | Data sources: OpenWeatherMap, EPA AirNow, NOAA</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // API Configuration
+        const API_KEY = 'IhJ5vKvEtge9dvZbIS8cOY3HW7a4tgqNqdVLCdPV';
+        const BASE_URL = 'https://api.openweathermap.org/data/2.5';
+
+        // DOM Elements
+        const locationInput = document.getElementById('locationInput');
+        const searchBtn = document.getElementById('searchBtn');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+        const dataCards = document.getElementById('dataCards');
+        const alertBanner = document.getElementById('alertBanner');
+        const alertTitle = document.getElementById('alertTitle');
+        const alertMessage = document.getElementById('alertMessage');
+        const currentAqi = document.getElementById('currentAqi');
+        const aqiDescription = document.getElementById('aqiDescription');
+        const healthRecommendations = document.getElementById('healthRecommendations');
+        const forecastContainer = document.getElementById('forecastContainer');
+        const errorMessage = document.getElementById('errorMessage');
+        const errorText = document.getElementById('errorText');
+        const locationDisplay = document.getElementById('currentLocation');
+
+        // Chart instances
+        let aqiChart, pollutantsChart;
+
+        // Initialize the app
+        document.addEventListener('DOMContentLoaded', function() {
+            // Load default location (New York)
+            fetchAirQualityData('New York');
+
+            // Set up event listeners
+            searchBtn.addEventListener('click', handleSearch);
+            locationInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') handleSearch();
+            });
+        });
+
+        // Handle location search
+        function handleSearch() {
+            const location = locationInput.value.trim();
+            if (location) {
+                fetchAirQualityData(location);
+            }
+        }
+
+        // Fetch air quality data from API
+        async function fetchAirQualityData(location) {
+            showLoading();
+            hideError();
+
+            try {
+                // First, get coordinates for the location
+                const geoResponse = await axios.get(`${BASE_URL}/weather?q=${location}&appid=${API_KEY}`);
+                const { lat, lon } = geoResponse.data.coord;
+                const locationName = geoResponse.data.name;
+
+                // Update location display
+                locationDisplay.textContent = locationName;
+
+                // Then get air quality data
+                const airQualityResponse = await axios.get(`${BASE_URL}/air_pollution?lat=${lat}&lon=${lon}&appid=${API_KEY}`);
+                const airQualityData = airQualityResponse.data.list[0];
+
+                // Get forecast data
+                const forecastResponse = await axios.get(`${BASE_URL}/air_pollution/forecast?lat=${lat}&lon=${lon}&appid=${API_KEY}`);
+                const forecastData = forecastResponse.data.list;
+
+                // Process and display the data
+                displayAirQualityData(airQualityData, locationName);
+                displayForecastData(forecastData);
+
+            } catch (error) {
+                console.error('Error fetching air quality data:', error);
+                showError('Could not fetch air quality data. Please check the city name and try again.');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // Display current air quality data
+        function displayAirQualityData(data, location) {
+            const aqi = data.main.aqi;
+            const components = data.components;
+
+            // Update AQI display
+            currentAqi.textContent = aqi;
+            currentAqi.className = 'aqi-value ' + getAqiClass(aqi);
+
+            // Update AQI description
+            aqiDescription.textContent = `Current AQI in ${location}: ${getAqiDescription(aqi)}`;
+
+            // Update health recommendations
+            updateHealthRecommendations(aqi);
+
+            // Show/hide alert banner based on AQI
+            if (aqi >= 4) {
+                alertTitle.textContent = 'Air Quality Alert';
+                alertMessage.textContent = `Air quality is ${getAqiDescription(aqi).toLowerCase()}. ${getAlertMessage(aqi)}`;
+                alertBanner.style.display = 'flex';
+            } else {
+                alertBanner.style.display = 'none';
+            }
+
+            // Update charts
+            updateAqiChart(aqi);
+            updatePollutantsChart(components);
+
+            // Show data cards
+            dataCards.style.display = 'grid';
+        }
+
+        // Display forecast data
+        function displayForecastData(forecastData) {
+            forecastContainer.innerHTML = '';
+
+            // Group forecast data by day (simplified for demo)
+            const dailyForecasts = forecastData.slice(0, 5); // Just show first 5 entries
+
+            dailyForecasts.forEach((forecast, index) => {
+                const date = new Date();
+                date.setDate(date.getDate() + index);
+
+                const dayElement = document.createElement('div');
+                dayElement.className = 'forecast-day';
+
+                dayElement.innerHTML = `
+                    <div class="forecast-date">${formatDate(date)}</div>
+                    <div class="forecast-aqi ${getAqiClass(forecast.main.aqi)}">${forecast.main.aqi}</div>
+                    <div>${getAqiDescription(forecast.main.aqi)}</div>
+                `;
+
+                forecastContainer.appendChild(dayElement);
+            });
+        }
+
+        // Update AQI chart
+        function updateAqiChart(aqi) {
+            const ctx = document.getElementById('aqiChart').getContext('2d');
+
+            if (aqiChart) {
+                aqiChart.destroy();
+            }
+
+            // Create mock historical data for demonstration
+            const historicalData = [];
+            for (let i = 5; i >= 0; i--) {
+                historicalData.push(Math.max(1, Math.min(5, aqi + (Math.random() * 2 - 1))));
+            }
+            historicalData.push(aqi);
+
+            aqiChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['6h ago', '5h ago', '4h ago', '3h ago', '2h ago', '1h ago', 'Now'],
+                    datasets: [{
+                        label: 'AQI',
+                        data: historicalData,
+                        borderColor: getAqiColor(aqi),
+                        backgroundColor: 'rgba(52, 152, 219, 0.1)',
+                        tension: 0.4,
+                        fill: true,
+                        pointBackgroundColor: getAqiColor(aqi),
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
+                        pointRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return `AQI: ${context.parsed.y} (${getAqiDescription(context.parsed.y)})`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            min: 1,
+                            max: 5,
+                            ticks: {
+                                callback: function(value) {
+                                    return getAqiDescription(value);
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Update pollutants chart
+        function updatePollutantsChart(components) {
+            const ctx = document.getElementById('pollutantsChart').getContext('2d');
+
+            if (pollutantsChart) {
+                pollutantsChart.destroy();
+            }
+
+            pollutantsChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['PM2.5', 'PM10', 'NO₂', 'SO₂', 'CO', 'O₃'],
+                    datasets: [{
+                        label: 'Concentration (μg/m³)',
+                        data: [
+                            components.pm2_5,
+                            components.pm10,
+                            components.no2,
+                            components.so2,
+                            components.co / 1000, // Convert to mg/m³ for better scale
+                            components.o3
+                        ],
+                        backgroundColor: [
+                            'rgba(231, 76, 60, 0.7)',
+                            'rgba(230, 126, 34, 0.7)',
+                            'rgba(241, 196, 15, 0.7)',
+                            'rgba(46, 204, 113, 0.7)',
+                            'rgba(52, 152, 219, 0.7)',
+                            'rgba(155, 89, 182, 0.7)'
+                        ],
+                        borderColor: [
+                            'rgb(231, 76, 60)',
+                            'rgb(230, 126, 34)',
+                            'rgb(241, 196, 15)',
+                            'rgb(46, 204, 113)',
+                            'rgb(52, 152, 219)',
+                            'rgb(155, 89, 182)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            });
+        }
+
+        // Update health recommendations based on AQI
+        function updateHealthRecommendations(aqi) {
+            const recommendations = [
+                "Air quality is good. Enjoy outdoor activities.",
+                "Air quality is acceptable. Unusually sensitive people should consider reducing prolonged outdoor exertion.",
+                "Members of sensitive groups may experience health effects. The general public is less likely to be affected.",
+                "Everyone may begin to experience health effects. Members of sensitive groups may experience more serious health effects.",
+                "Health alert: everyone may experience more serious health effects.",
+                "Health warning of emergency conditions: the entire population is more likely to be affected."
+            ];
+
+            healthRecommendations.innerHTML = `
+                <li>${recommendations[aqi-1]}</li>
+                <li>Check local air quality reports for updates</li>
+                <li>Keep windows closed during high pollution days</li>
+                <li>Consider using an air purifier indoors</li>
+            `;
+        }
+
+        // Helper functions
+        function getAqiClass(aqi) {
+            const classes = [
+                'aqi-good',
+                'aqi-moderate',
+                'aqi-unhealthy-sensitive',
+                'aqi-unhealthy',
+                'aqi-very-unhealthy',
+                'aqi-hazardous'
+            ];
+            return classes[aqi-1] || 'aqi-moderate';
+        }
+
+        function getAqiDescription(aqi) {
+            const descriptions = [
+                'Good',
+                'Fair',
+                'Moderate',
+                'Poor',
+                'Very Poor',
+                'Severe'
+            ];
+            return descriptions[aqi-1] || 'Unknown';
+        }
+
+        function getAqiColor(aqi) {
+            const colors = [
+                '#2ecc71', // Good - Green
+                '#f39c12', // Fair - Yellow
+                '#ff9966', // Moderate - Orange
+                '#e74c3c', // Poor - Red
+                '#993366', // Very Poor - Purple
+                '#660033'  // Severe - Maroon
+            ];
+            return colors[aqi-1] || '#3498db';
+        }
+
+        function getAlertMessage(aqi) {
+            if (aqi <= 2) return '';
+            if (aqi === 3) return 'Sensitive groups should reduce outdoor activities.';
+            if (aqi === 4) return 'Everyone should reduce outdoor activities.';
+            return 'Everyone should avoid outdoor activities.';
+        }
+
+        function formatDate(date) {
+            const options = { weekday: 'short', month: 'short', day: 'numeric' };
+            return date.toLocaleDateString('en-US', options);
+        }
+
+        function showLoading() {
+            loadingIndicator.style.display = 'block';
+            dataCards.style.display = 'none';
+        }
+
+        function hideLoading() {
+            loadingIndicator.style.display = 'none';
+        }
+
+        function showError(message) {
+            errorText.textContent = message;
+            errorMessage.style.display = 'block';
+        }
+
+        function hideError() {
+            errorMessage.style.display = 'none';
+        }
+    </script>
+</body>
+</html>
